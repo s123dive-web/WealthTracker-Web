@@ -1,4 +1,5 @@
-import { compareSummary, dataChecks, formatCompact, formatINR, totals, type TotalKey } from "../../money";
+import { allocationByClass, compareSummary, dataChecks, formatCompact, formatINR, loansOutstanding, totals, type TotalKey } from "../../money";
+import { BarChart } from "../components/charts";
 import { Banner } from "../components/common";
 import { href } from "../router";
 import { useApp, useData } from "../store";
@@ -119,6 +120,9 @@ export function Dashboard() {
           </tbody>
         </table>
       </section>
+
+      <BarChart id="allocation" title="Allocation by asset class" note="Assets held today." slices={allocationByClass(data)} valueHeader="Asset class" empty="No assets yet." />
+      <BarChart id="loans-outstanding" title="Loans outstanding" note="Bank loans, and people we owe on balance." slices={loansOutstanding(data)} valueHeader="Loan" empty="Nothing is owed." />
     </>
   );
 }

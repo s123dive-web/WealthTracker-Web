@@ -10,7 +10,7 @@ Status is one of: pass, fail, not verified.
 | R1 | P3 | browser test (`tests/browser/dashboard.spec.ts`) | pass |
 | R2 | P4 | browser tests, 7 screens: add, edit, delete, search, sort (`tests/browser/screens.spec.ts`) | pass in demo mode; not verified on the real Sheet (D3) |
 | R3 | P2 | API test; D3 by owner | API test: pass. D3: not verified (owner) |
-| R4, R5, R6 | P5 | browser and unit tests | not verified |
+| R4, R5, R6 | P5 | browser and unit tests (`tests/browser/charts.spec.ts`, `tests/unit/charts.test.ts`, `tests/unit/checks.test.ts`, `tests/unit/calc.test.ts`) | pass |
 | R7 | P3 | verify runs in demo mode (`vite.config.ts`, `tests/api/access.test.ts`) | pass |
 | F1 to F8 | P1 | answer key and boundary tests (`tests/unit`) | pass |
 | D1 | P7 | npm run verify passes | not verified |

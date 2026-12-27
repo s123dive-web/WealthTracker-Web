@@ -1,8 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { dataChecks, TAB_KEYS, TABS, tabBySlug } from "../money";
+import {
+  dataChecks, holdingsByAccount, holdingsByOwner, loansOutstanding, metalsByItem, pnlByScript, propertyValueHistory, TAB_KEYS, TABS, tabBySlug,
+  type Snapshot, type TabKey,
+} from "../money";
+import { BarChart, PnlChart, ValueHistoryChart } from "./components/charts";
 import { Banner } from "./components/common";
 import { SignInError } from "./components/SignInError";
 import { href, useRoute } from "./router";
+import { Checks } from "./screens/Checks";
 import { Dashboard } from "./screens/Dashboard";
 import { DataScreen } from "./screens/DataScreen";
 import { Rates } from "./screens/Rates";
@@ -35,13 +40,38 @@ function Menu({ current, open, checkCount }: { current: string; open: boolean; c
   );
 }
 
+/** The charts shown behind the "Charts" switch of a data screen (R4). */
+function chartsFor(key: TabKey, today: string): ((data: Snapshot) => ReactNode) | undefined {
+  if (key === "holdings") {
+    return (data) => (
+      <>
+        <PnlChart id="pnl-by-script" title="Gain or loss by script" bars={pnlByScript(data)} />
+        <BarChart id="holdings-by-owner" title="Holdings by owner" note="Current value of stock holdings." slices={holdingsByOwner(data)} valueHeader="Owner" empty="No holding has a value yet." />
+        <BarChart id="holdings-by-account" title="Holdings by account" note="Current value of stock holdings." slices={holdingsByAccount(data)} valueHeader="Account" empty="No holding has a value yet." />
+      </>
+    );
+  }
+  if (key === "metals") {
+    return (data) => <BarChart id="metals-by-item" title="Metals by item" note="Estimated value at today’s rates." slices={metalsByItem(data)} valueHeader="Item" empty="No item has a value yet. Check the Rates screen." />;
+  }
+  if (key === "realEstate") {
+    return (data) => <ValueHistoryChart id="property-value-history" title="Property value history" series={propertyValueHistory(data, today)} />;
+  }
+  if (key === "entries" || key === "personalLoans") {
+    return (data) => <BarChart id="loans-outstanding" title="Loans outstanding" note="Bank loans, and people we owe on balance." slices={loansOutstanding(data)} valueHeader="Loan" empty="Nothing is owed." />;
+  }
+  return undefined;
+}
+
 function Screen({ route }: { route: string[] }) {
+  const { today } = useApp();
   const [first] = route;
   if (!first) return <Dashboard />;
   if (first === "rates" && route.length === 1) return <Rates />;
+  if (first === "checks" && route.length === 1) return <Checks />;
   const tab = tabBySlug(first);
   if (tab && tab.key !== "propertyHistory") {
-    if (route.length === 1) return <DataScreen key={tab.key} tab={tab} />;
+    if (route.length === 1) return <DataScreen key={tab.key} tab={tab} charts={chartsFor(tab.key, today)} />;
     if (route.length === 2) return <RowForm key={`${tab.key}/${route[1]}`} tab={tab} id={route[1]!} />;
   }
   return (
