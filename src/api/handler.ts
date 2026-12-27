@@ -23,7 +23,7 @@ export function errorResponse(error: unknown): Response {
   return json(500, { error: { code: "server_error", message: "Something went wrong on the server. Nothing was saved. Try again." } });
 }
 
-const dataBody = (data: Snapshot) => ({ data, today: todayIST() });
+
 
 /** Reads a JSON body of at most 10 KB. */
 async function readBody(request: Request): Promise<Record<string, unknown>> {
@@ -63,7 +63,8 @@ function routeOf(method: string, parts: string[]): string {
   return `${method} /api/?`;
 }
 
-export async function handleApi(request: Request, adapter: SheetsAdapter): Promise<ApiResult> {
+export async function handleApi(request: Request, adapter: SheetsAdapter, options: { demo?: boolean } = {}): Promise<ApiResult> {
+  const dataBody = (data: Snapshot) => ({ data, today: todayIST(), demo: options.demo === true });
   const url = new URL(request.url);
   const parts = url.pathname.replace(/^\/api\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
   const method = request.method.toUpperCase();

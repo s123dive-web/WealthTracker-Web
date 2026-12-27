@@ -2,9 +2,9 @@
 
 A private web app for one family. It reads their wealth records from one Google Sheet, shows net worth and charts, and writes edits back to the same Sheet. The Sheet is the only database. English only. No AI is used anywhere in the product.
 
-Status: **phase P0 (repo layout) is done. No application code exists yet.**
+Status: see the table under "What is verified and what is not".
 
-## How it will be built
+## How it is built
 
 - One Cloudflare Worker serves the built app and the `/api` routes.
 - React + Vite + TypeScript (strict).
@@ -23,7 +23,24 @@ Status: **phase P0 (repo layout) is done. No application code exists yet.**
 
 ## Demo mode
 
-Not built yet (phase P3). It will run the whole app on `docs/sample-data.json` with no Google login. The commands will be added here when they exist and have been run.
+Demo mode runs the whole app on `docs/sample-data.json` with no login and no Google. You need Node.js 22 or newer.
+
+```
+npm ci
+npm run demo
+```
+
+Open `http://localhost:5173`. A banner says "Demo mode: made-up numbers". Edits are kept in memory and vanish when you stop the server.
+
+Other commands:
+
+| Command | What it does |
+| --- | --- |
+| `npm run verify` | Type check, lint, unit tests, API tests, build, browser tests at 360 px in demo mode, secret scan |
+| `npm run build` | Builds the app into `dist/` |
+| `npm run screenshots` | Re-creates the screenshots in `docs/screens` from demo mode |
+
+The browser tests need Chromium: run `npx playwright install chromium` once.
 
 ## Sample data
 

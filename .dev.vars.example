@@ -1,0 +1,13 @@
+# Copy this file to .dev.vars (which git ignores) to run the real Worker locally with `npx wrangler dev`.
+# Never commit real values. For demo mode you do not need this file at all: run `npm run demo`.
+
+# Whole contents of the service-account key file, on one line.
+GOOGLE_SERVICE_ACCOUNT_JSON='paste the JSON key here'
+# The long token in the Sheet's address, between /d/ and /edit.
+SHEET_ID="paste the Sheet ID here"
+# The two Google addresses, separated by a comma.
+ALLOWED_EMAILS="first address, second address"
+# Your Cloudflare Zero Trust team domain, such as yourteam.cloudflareaccess.com
+ACCESS_TEAM_DOMAIN="yourteam.cloudflareaccess.com"
+# The Application Audience (AUD) tag of the Access application.
+ACCESS_AUD="paste the AUD tag here"

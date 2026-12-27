@@ -1,0 +1,17 @@
+// Cloudflare Worker configuration. Checked against the Cloudflare Workers docs on 27 Dec 2026.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wealthtracker-web",
+  "main": "src/api/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    // The built app (npm run build).
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Every request, including the app's own files, goes through the Worker's login check first (S1).
+    "run_worker_first": true
+  }
+  // Secrets are NOT set here. See docs/setup.md:
+  // GOOGLE_SERVICE_ACCOUNT_JSON, SHEET_ID, ALLOWED_EMAILS, ACCESS_TEAM_DOMAIN, ACCESS_AUD
+}

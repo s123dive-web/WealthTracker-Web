@@ -22,7 +22,7 @@ for (const [name, cmd, args, needs] of steps) {
     continue;
   }
   console.log(`\n=== ${name} ===`);
-  const run = spawnSync(cmd, args, { stdio: "inherit" });
+  const run = spawnSync(cmd, args, { stdio: "inherit", env: { ...process.env, VITE_CONFIG_NATIVE_IGNORE_WARNING: "true" } });
   results.push([name, run.status === 0 ? "pass" : "FAIL"]);
   if (run.status !== 0) break;
 }

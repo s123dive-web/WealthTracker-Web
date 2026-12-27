@@ -1,0 +1,121 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { dataChecks, TAB_KEYS, TABS, tabBySlug } from "../money";
+import { Banner } from "./components/common";
+import { SignInError } from "./components/SignInError";
+import { href, useRoute } from "./router";
+import { Dashboard } from "./screens/Dashboard";
+import { useApp } from "./store";
+
+const SCREEN_TABS = TAB_KEYS.filter((k) => k !== "propertyHistory").map((k) => TABS[k]);
+// Menu order follows the specification (R2).
+const MENU_ORDER = ["holdings", "accounts", "entries", "personal-loans", "metals", "real-estate"];
+const MENU_TABS = MENU_ORDER.map((slug) => SCREEN_TABS.find((t) => t.slug === slug)!);
+
+function Menu({ current, open, checkCount }: { current: string; open: boolean; checkCount: number }) {
+  const link = (slug: string, label: string, extra?: ReactNode) => (
+    <li key={slug}>
+      <a href={href(...(slug ? [slug] : []))} aria-current={current === slug ? "page" : undefined}>
+        {label}
+        {extra}
+      </a>
+    </li>
+  );
+  return (
+    <nav id="menu" className="nav" aria-label="Screens" hidden={!open}>
+      <ul>
+        {link("", "Dashboard")}
+        {MENU_TABS.map((t) => link(t.slug, t.title))}
+        {link("rates", "Rates")}
+        {link("checks", "Data to check", checkCount > 0 ? <span className="count">{checkCount}</span> : null)}
+      </ul>
+    </nav>
+  );
+}
+
+function Screen({ route }: { route: string[] }) {
+  const [first] = route;
+  if (!first) return <Dashboard />;
+  const tab = tabBySlug(first);
+  void tab;
+  return (
+    <div className="card center">
+      <h1>Screen not found</h1>
+      <p>This address does not match a screen.</p>
+      <a className="button primary" href={href()}>Go to the dashboard</a>
+    </div>
+  );
+}
+
+export function App() {
+  const app = useApp();
+  const route = useRoute();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const routeKey = route.join("/");
+
+  useEffect(() => {
+    setMenuOpen(false);
+    window.scrollTo(0, 0);
+  }, [routeKey]);
+
+  if (app.phase === "signin") return <SignInError error={app.error} />;
+
+  const checkCount = app.data ? dataChecks(app.data, app.today).length : 0;
+
+  return (
+    <>
+      {app.demo ? <div className="demo-banner" role="note">Demo mode: made-up numbers</div> : null}
+      <header className="topbar">
+        <a className="brand" href={href()}>WealthTracker</a>
+        <button type="button" className="button small menu-button" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen((o) => !o)}>
+          {menuOpen ? "Close menu" : "Menu"}
+        </button>
+      </header>
+      <div className="shell">
+        <Menu current={route[0] ?? ""} open={menuOpen} checkCount={checkCount} />
+        <main className="main">
+          {app.phase === "loading" ? (
+            <div className="card" role="status" aria-live="polite">
+              <p className="figure-label">Loading from the Sheet…</p>
+              <div className="skeleton" />
+              <div className="skeleton" />
+            </div>
+          ) : null}
+
+          {app.phase === "error" ? (
+            <Banner kind="error" role="alert" title="The data could not be loaded">
+              <p>{app.error?.message ?? "Something went wrong."}</p>
+              <div>
+                <button type="button" className="button primary" onClick={() => void app.refresh()} disabled={app.refreshing}>
+                  {app.refreshing ? "Trying…" : "Retry"}
+                </button>
+              </div>
+            </Banner>
+          ) : null}
+
+          {app.phase === "ready" && app.unreachable ? (
+            <Banner kind="error" role="alert" title="Could not reach Google Sheets">
+              <p>
+                {app.error?.message ?? ""} Showing data from{" "}
+                {app.loadedAt?.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) ?? "earlier"}. Editing is off until a refresh
+                works. Nothing you typed is lost.
+              </p>
+              <div>
+                <button type="button" className="button" onClick={() => void app.refresh()} disabled={app.refreshing}>
+                  {app.refreshing ? "Trying…" : "Retry"}
+                </button>
+              </div>
+            </Banner>
+          ) : null}
+
+          {app.phase === "ready" && app.notice ? (
+            <Banner kind="ok" role="status">
+              <p>{app.notice}</p>
+            </Banner>
+          ) : null}
+
+          {app.phase === "ready" ? <Screen route={route} /> : null}
+        </main>
+      </div>
+    </>
+  );
+}

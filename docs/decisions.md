@@ -24,6 +24,11 @@ Format: date, decision, reason, source. Dates are Asia/Kolkata.
 | 2026-12-27 | URL names for tabs: accounts, holdings, entries, personal-loans, metals, real-estate, property-history, rates. Bodies: POST `{values}`, PUT `{expected, values}`, DELETE `{expected, cascade}`, PUT rates `{expected, rate}`. `expected` is the row as the browser loaded it. | N5 fixes the routes but not the names or bodies. | docs/prompt.md N5 |
 | 2026-12-27 | Property History has API routes but no screen of its own. | R2 lists seven screens; Property History is not one of them. Editing history from the app is listed in docs/v2.md. | docs/prompt.md R2, N9 |
 | 2026-12-27 | Between the re-read and the write there is a gap of well under a second in which an edit made in the Sheet could still be overwritten. | The Sheets API has no "write only if unchanged" call. The re-read makes the gap as small as the API allows. | Google Sheets API reference |
+| 2026-12-27 | Demo mode runs in the Vite dev and preview servers, which answer /api with the same Worker code on the sample data. `DEMO_MODE=1` on a Worker does the same. A Worker with `DEMO_MODE=1` and a `SHEET_ID` refuses to run. | R7 needs the whole app with no Google login. Demo mode has no login, so it must never sit in front of real data. | docs/prompt.md R7, S1 |
+| 2026-12-27 | The Access token is checked with WebCrypto directly, with no JWT library. The check covers signature, issuer, AUD tag, expiry and the email list. Missing settings or unreachable keys refuse everyone. | Fewer dependencies in the login path; fail closed (N10). | Cloudflare One docs, "Validate JWTs", read 27 Dec 2026 |
+| 2026-12-27 | No token and bad token answer 401; an allowed-list miss or missing settings answer 403. | D4 allows either; this tells "sign in" apart from "not allowed". | docs/prompt.md D4 |
+| 2026-12-27 | The Worker sends a Content-Security-Policy that allows scripts and styles from the app itself only. The app uses no inline styles or scripts. | N2: no third-party scripts; S4: defence in depth against script injection. | Own design |
+| 2026-12-27 | Cloudflare's own Workers Logs (observability) are left off. | N2: logs hold route, status and duration only. The app's own log line has exactly those three. | docs/prompt.md N2 |
 
 ## Checks from C4
 
