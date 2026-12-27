@@ -48,18 +48,22 @@ The browser tests need Chromium: run `npx playwright install chromium` once.
 
 ## What is verified and what is not
 
+The full table, with evidence for every requirement, is in `docs/final-report.md`. In short:
+
 | Item | Status |
 | --- | --- |
-| Repo layout, `.gitignore`, `CLAUDE.md`, docs skeleton | pass (P0) |
-| `docs/sample-data.json` is valid JSON and its answer-key totals add up | pass (P0, checked by script at commit time) |
-| `npm run verify` | not verified: the command does not exist until P1 |
-| Everything in S1 to S6, R1 to R7, F1 to F8, D1 to D5 | not verified: not built yet. See `docs/trace.md` |
-| Platform facts V1 to V5 | not verified: to be checked in P2. See `docs/decisions.md` |
+| `npm run verify` (type check, lint, 108 unit tests, 113 API tests, build, 53 browser tests at 360 px, secret scan) | pass |
+| Money logic against the answer key in `docs/sample-data.json` | pass |
+| Login check, write rules and conflict handling | pass in tests, against test keys and a stand-in for the Google Sheets API |
+| Anything against the real Sheet, real Cloudflare Access or a real deploy | **not verified**. The owner does this with `docs/setup.md` (steps 6 to 8) |
+| CPU time within the Cloudflare free limit | **not verified** until deployed |
 
 ## Docs
 
 - `docs/prompt.md`: the specification this app is built from.
-- `docs/setup.md`: account steps for the owner (written in P3).
+- `docs/setup.md`: account steps for the owner, click by click.
+- `docs/final-report.md`: status and evidence for every requirement, open items, lessons.
+- `docs/screens/`: screenshots at 360 px, made-up numbers.
 - `docs/decisions.md`: dated decisions with reasons and sources.
 - `docs/screens.md`: screen map (written before any UI code).
 - `docs/trace.md`: requirement, phase, proof, status.
