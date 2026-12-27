@@ -35,6 +35,12 @@ export function formatPlain(n: number): string {
   return String(Math.round(n * 10_000) / 10_000);
 }
 
+/** A rate or price with Indian grouping and up to 4 decimals: 10000 -> "₹10,000", 125.5 -> "₹125.5". */
+export function formatRate(n: number): string {
+  const [whole = "0", decimals] = formatPlain(Math.abs(n)).split(".");
+  return `${n < 0 ? "-" : ""}₹${groupIndian(Number(whole))}${decimals ? `.${decimals}` : ""}`;
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** "2026-12-27" -> "27 Dec 2026". An empty date stays empty. */

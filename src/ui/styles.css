@@ -109,7 +109,8 @@ tr.total td, tr.total th { font-weight: 700; border-bottom: 0; }
 .chart .dot { fill: var(--surface); stroke: var(--chart-1); stroke-width: 2; }
 .chart .muted-text { fill: var(--muted); }
 details.table-alt summary { cursor: pointer; font-size: var(--t-small); font-weight: 600; color: var(--accent); min-height: 32px; display: flex; align-items: center; }
-dl.facts { display: grid; grid-template-columns: 1fr auto; gap: var(--s1) var(--s4); font-size: var(--t-small); }
+dl.facts { display: grid; gap: var(--s2); font-size: var(--t-small); }
+dl.facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); }
 dl.facts dt { color: var(--muted); }
 dl.facts dd { text-align: right; font-weight: 600; }
 .form { display: grid; gap: var(--s4); }

@@ -4,6 +4,9 @@ import { Banner } from "./components/common";
 import { SignInError } from "./components/SignInError";
 import { href, useRoute } from "./router";
 import { Dashboard } from "./screens/Dashboard";
+import { DataScreen } from "./screens/DataScreen";
+import { Rates } from "./screens/Rates";
+import { RowForm } from "./screens/RowForm";
 import { useApp } from "./store";
 
 const SCREEN_TABS = TAB_KEYS.filter((k) => k !== "propertyHistory").map((k) => TABS[k]);
@@ -35,8 +38,12 @@ function Menu({ current, open, checkCount }: { current: string; open: boolean; c
 function Screen({ route }: { route: string[] }) {
   const [first] = route;
   if (!first) return <Dashboard />;
+  if (first === "rates" && route.length === 1) return <Rates />;
   const tab = tabBySlug(first);
-  void tab;
+  if (tab && tab.key !== "propertyHistory") {
+    if (route.length === 1) return <DataScreen key={tab.key} tab={tab} />;
+    if (route.length === 2) return <RowForm key={`${tab.key}/${route[1]}`} tab={tab} id={route[1]!} />;
+  }
   return (
     <div className="card center">
       <h1>Screen not found</h1>

@@ -8,7 +8,7 @@ Status is one of: pass, fail, not verified.
 | S2 | P1 | verify scan (`scripts/scan-secrets.mjs`, `tests/unit/scan.test.ts`) | pass |
 | S3, S4, S5, S6 | P2 | adapter and API tests (`tests/api/api.test.ts`, `tests/api/google.test.ts`) | pass on the fixture and on a fake Sheets API; not verified on the real Sheet |
 | R1 | P3 | browser test (`tests/browser/dashboard.spec.ts`) | pass |
-| R2 | P4 | browser tests, 7 screens | not verified |
+| R2 | P4 | browser tests, 7 screens: add, edit, delete, search, sort (`tests/browser/screens.spec.ts`) | pass in demo mode; not verified on the real Sheet (D3) |
 | R3 | P2 | API test; D3 by owner | API test: pass. D3: not verified (owner) |
 | R4, R5, R6 | P5 | browser and unit tests | not verified |
 | R7 | P3 | verify runs in demo mode (`vite.config.ts`, `tests/api/access.test.ts`) | pass |

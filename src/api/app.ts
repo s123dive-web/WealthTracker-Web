@@ -1,7 +1,7 @@
 // The Worker's request handler: login check (S1), then /api or the built app.
 
 import { todayIST } from "../money";
-import { createAdapter, createFixtureStore, createGoogleStore, type SheetsAdapter } from "../sheets";
+import { createAdapter, createFixtureStore, createGoogleStore, type FixtureStore, type SheetsAdapter } from "../sheets";
 import { checkAccess } from "./access";
 import { errorResponse, handleApi } from "./handler";
 import { signInErrorPage } from "./pages";
@@ -38,13 +38,20 @@ function withSecurityHeaders(response: Response): Response {
 }
 
 // Demo data lives for the life of the Worker instance (or the dev server) and is never saved anywhere.
-let demoAdapter: SheetsAdapter | undefined;
+let demo: { store: FixtureStore; adapter: SheetsAdapter } | undefined;
 export function resetDemo(): void {
-  demoAdapter = undefined;
+  demo = undefined;
 }
-function getDemoAdapter(): SheetsAdapter {
-  demoAdapter ??= createAdapter(createFixtureStore(), { today: todayIST });
-  return demoAdapter;
+function getDemo(): { store: FixtureStore; adapter: SheetsAdapter } {
+  if (!demo) {
+    const store = createFixtureStore();
+    demo = { store, adapter: createAdapter(store, { today: todayIST }) };
+  }
+  return demo;
+}
+/** The demo data itself. Used only by the local demo server's test hooks, never by the Worker. */
+export function demoStore(): FixtureStore {
+  return getDemo().store;
 }
 
 export function createApp(deps: AppDeps = {}) {
@@ -80,7 +87,7 @@ export function createApp(deps: AppDeps = {}) {
     if (isApi) {
       try {
         const adapter = demo
-          ? getDemoAdapter()
+          ? getDemo().adapter
           : createAdapter(
               createGoogleStore({ serviceAccountJson: env.GOOGLE_SERVICE_ACCOUNT_JSON ?? "", sheetId: env.SHEET_ID ?? "", fetch: deps.fetch }),
               { today: todayIST },

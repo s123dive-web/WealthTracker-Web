@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCompact, formatDate, formatINR, formatPct, groupIndian } from "../../src/money";
+import { formatCompact, formatDate, formatINR, formatPct, formatRate, groupIndian } from "../../src/money";
 
 describe("Indian digit grouping", () => {
   it("groups by 3 then by 2", () => {
@@ -37,5 +37,11 @@ describe("formatPct and formatDate", () => {
     expect(formatPct(-1)).toBe("-100.0%");
     expect(formatDate("2024-02-29")).toBe("29 Feb 2024");
     expect(formatDate("")).toBe("");
+  });
+  it("formats a rate with grouping and its decimals", () => {
+    expect(formatRate(10000)).toBe("₹10,000");
+    expect(formatRate(125.5)).toBe("₹125.5");
+    expect(formatRate(83.1234)).toBe("₹83.1234");
+    expect(formatRate(120)).toBe("₹120");
   });
 });
