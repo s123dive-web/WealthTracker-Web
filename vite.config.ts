@@ -11,6 +11,7 @@ import type { SummaryLine, TabKey } from "./src/money";
 function demoApi(): Plugin {
   const app = createApp({ log: () => {} });
   let failNext = 0;
+  let failStatus = 503;
 
   const readBody = async (req: IncomingMessage): Promise<Buffer> => {
     const chunks: Buffer[] = [];
@@ -31,6 +32,7 @@ function demoApi(): Plugin {
       failNext = 0;
     } else if (name === "fail") {
       failNext = Number(input.count ?? 1);
+      failStatus = Number(input.status ?? 503);
     } else if (name === "edit") {
       const rows = demoStore().data[input.tab as TabKey] as unknown as Record<string, unknown>[];
       const row = rows.find((r) => r.id === input.id);
@@ -57,9 +59,15 @@ function demoApi(): Plugin {
     const body = await readBody(req);
     if (failNext > 0) {
       failNext--;
-      res.statusCode = 503;
+      res.statusCode = failStatus;
       res.setHeader("Content-Type", "application/json; charset=utf-8");
-      res.end(JSON.stringify({ error: { code: "sheets_unreachable", message: "Google Sheets is not responding. Nothing you typed is lost. Wait a minute and try again." } }));
+      const error =
+        failStatus === 401
+          ? { code: "no_token", message: "You are not signed in. Reload the page to sign in." }
+          : failStatus === 403
+            ? { code: "not_allowed", message: "This account is not allowed to use this app." }
+            : { code: "sheets_unreachable", message: "Google Sheets is not responding. Nothing you typed is lost. Wait a minute and try again." };
+      res.end(JSON.stringify({ error }));
       return;
     }
     const headers = new Headers();

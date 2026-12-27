@@ -132,8 +132,8 @@ export function App() {
           {app.phase === "ready" && app.unreachable ? (
             <Banner kind="error" role="alert" title="Could not reach Google Sheets">
               <p>
-                {app.error?.message ?? ""} Showing data from{" "}
-                {app.loadedAt?.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) ?? "earlier"}. Editing is off until a refresh
+                Google Sheets is not responding. Showing data from{" "}
+                {app.loadedAt?.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) ?? "earlier"}. Editing is off until a retry
                 works. Nothing you typed is lost.
               </p>
               <div>

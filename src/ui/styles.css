@@ -25,7 +25,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* Layout */
 .topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: var(--s2) var(--s4); background: var(--surface); border-bottom: 1px solid var(--line); }
-.brand { font-weight: 700; font-size: var(--t-body); color: var(--ink); text-decoration: none; padding: var(--s2) 0; }
+.brand { font-weight: 700; font-size: var(--t-body); color: var(--ink); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
 .nav { background: var(--surface); border-bottom: 1px solid var(--line); padding: var(--s2) var(--s4) var(--s4); }
 .nav[hidden] { display: none; }
 .nav a { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 var(--s3); border-radius: var(--radius); color: var(--ink); text-decoration: none; }
@@ -44,7 +44,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .button.danger { border-color: var(--negative); color: var(--negative); }
 .button.danger.solid { background: var(--negative); color: #ffffff; }
-.button.small { min-height: 36px; padding: 0 var(--s3); font-size: var(--t-small); }
+.button.small { padding: 0 var(--s3); font-size: var(--t-small); }
 .button:disabled, .button[aria-disabled="true"] { background: #e3e6eb; border-color: #e3e6eb; color: var(--muted); cursor: not-allowed; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .row.between { justify-content: space-between; }
@@ -57,7 +57,7 @@ textarea.input { min-height: 88px; resize: vertical; }
 .input[aria-invalid="true"] { border-color: var(--negative); border-width: 2px; }
 .input:disabled { background: #eef0f3; color: var(--muted); }
 .segmented { display: inline-flex; justify-self: start; border: 1px solid var(--muted); border-radius: var(--radius); overflow: hidden; }
-.segmented button { min-height: 40px; padding: 0 var(--s4); border: 0; background: var(--surface); font-weight: 600; cursor: pointer; }
+.segmented button { min-height: 44px; padding: 0 var(--s4); border: 0; background: var(--surface); font-weight: 600; cursor: pointer; }
 .segmented button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 
 /* Surfaces */
@@ -108,7 +108,7 @@ tr.total td, tr.total th { font-weight: 700; border-bottom: 0; }
 .chart .line { fill: none; stroke: var(--chart-1); stroke-width: 2; }
 .chart .dot { fill: var(--surface); stroke: var(--chart-1); stroke-width: 2; }
 .chart .muted-text { fill: var(--muted); }
-details.table-alt summary { cursor: pointer; font-size: var(--t-small); font-weight: 600; color: var(--accent); min-height: 32px; display: flex; align-items: center; }
+details.table-alt summary { cursor: pointer; font-size: var(--t-small); font-weight: 600; color: var(--accent); min-height: 44px; display: flex; align-items: center; }
 dl.facts { display: grid; gap: var(--s2); font-size: var(--t-small); }
 dl.facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); }
 dl.facts dt { color: var(--muted); }

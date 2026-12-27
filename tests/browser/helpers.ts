@@ -35,7 +35,7 @@ export const demo = {
   /** Acts as someone else editing a row straight in the Sheet. */
   edit: (request: Api, tab: string, id: string, values: Record<string, unknown>) => request.post("/__demo/edit", { data: { tab, id, values } }),
   /** Makes the next API calls fail as if Google Sheets were unreachable. */
-  fail: (request: Api, count: number) => request.post("/__demo/fail", { data: { count } }),
+  fail: (request: Api, count: number, status = 503) => request.post("/__demo/fail", { data: { count, status } }),
   summary: (request: Api, data: { label?: string; amount?: number; remove?: boolean }) => request.post("/__demo/summary", { data }),
 };
 

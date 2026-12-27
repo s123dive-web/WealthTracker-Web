@@ -277,7 +277,7 @@ export function RowForm({ tab, id }: { tab: TabDef; id: string }) {
             <label htmlFor={`f-${def.key}`}>
               {def.label}
               {def.header.endsWith("(₹)") ? " (₹)" : ""}
-              {def.required ? "" : " (optional)"}
+              {def.required || def.kind === "carat" ? "" : " (optional)"}
             </label>
             {control(def)}
             {def.hint ? <span className="hint" id={`f-${def.key}-hint`}>{def.hint}</span> : null}
