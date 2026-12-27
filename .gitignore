@@ -1,0 +1,23 @@
+# dependencies and build output
+node_modules/
+dist/
+.wrangler/
+coverage/
+test-results/
+playwright-report/
+
+# secrets: never commit (N2)
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+*.pem
+*.key
+service-account*.json
+*credentials*.json
+
+# editor and OS
+.DS_Store
+.idea/
+.vscode/
+*.log

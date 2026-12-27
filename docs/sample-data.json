@@ -1,0 +1,55 @@
+{
+  "_note": "Made-up numbers for tests and demo mode. Not real data. 'today' for date rules is 2026-12-27 (Asia/Kolkata).",
+  "rates": { "Gold24": 9800, "Gold22": 9000, "Gold20": 8200, "Gold18": 7400, "Silver": 120, "USDINR": 90 },
+  "accounts": [
+    { "id": "acc000001", "owner": "Asha", "account": "Broker One", "type": "Trading", "cashReserved": 300, "mfInvested": 0, "mfCurrentValue": 0, "mfDayGain": 0, "lastUpdated": "2026-12-01" },
+    { "id": "acc000002", "owner": "Vikram", "account": "Fund House", "type": "MF", "cashReserved": 0, "mfInvested": 4000, "mfCurrentValue": 5000, "mfDayGain": 0, "lastUpdated": "2026-12-01" }
+  ],
+  "holdings": [
+    { "id": "hol000001", "accountId": "acc000001", "script": "AAA", "label": "Long term", "status": "Active", "qty": 10, "avgBuy": 100, "manualPrice": 110, "priceSymbol": "NSE:AAA", "currency": "INR", "liveQuote": 120, "dayGain": 0, "plannedAmount": 0, "lastUpdated": "2026-12-01" },
+    { "id": "hol000002", "accountId": "acc000001", "script": "BBB", "label": "", "status": "Active", "qty": 5, "avgBuy": 200, "manualPrice": 0, "priceSymbol": "", "currency": "INR", "liveQuote": "", "dayGain": 0, "plannedAmount": 0, "lastUpdated": "2026-12-01" }
+  ],
+  "entries": [
+    { "id": "ent000001", "category": "Savings & Bank Accounts", "name": "Bank One", "type": "asset", "buyDate": "", "currentValue": 700, "buyPrice": 0, "notes": "", "entryDate": "2026-12-01", "lastUpdated": "2026-12-01" },
+    { "id": "ent000002", "category": "Future Projections", "name": "Provident fund", "type": "asset", "buyDate": "", "currentValue": 50000, "buyPrice": 0, "notes": "", "entryDate": "2026-12-01", "lastUpdated": "2026-12-01" },
+    { "id": "ent000003", "category": "Loans & Borrowings", "name": "Home loan", "type": "liability", "buyDate": "2021-05-30", "currentValue": 400000, "buyPrice": 900000, "notes": "", "entryDate": "2026-12-01", "lastUpdated": "2026-12-01" }
+  ],
+  "personalLoans": [
+    { "id": "per000001", "type": "Borrowing", "relation": "Friend", "person": "Person X", "comment": "", "taken": 5000, "given": 2000, "lastUpdated": "2026-12-01" }
+  ],
+  "metals": [
+    { "id": "met000001", "metal": "Gold", "item": "Chain", "carat": 22, "buyDate": "2022-03-31", "weight": 10, "reduction": 0.05, "buyPrice": 60000, "lastUpdated": "2026-12-01" }
+  ],
+  "realEstate": [
+    { "id": "rea000001", "type": "Home", "property": "Flat One", "buyDate": "2020-01-15", "buyPrice": 800000, "currentValue": 1000000, "notes": "", "lastUpdated": "2026-12-01" }
+  ],
+  "propertyHistory": [
+    { "id": "phi000001", "propertyId": "rea000001", "date": "2023-01-15", "value": 900000 }
+  ],
+  "answerKey": {
+    "holdings": {
+      "hol000001": { "priceUsed": 120, "priceSource": "Live", "invested": 1000, "currentValue": 1200, "pnl": 200, "pnlPct": 0.2 },
+      "hol000002": { "priceUsed": 0, "priceSource": "Manual", "invested": 1000, "currentValue": 0, "pnl": -1000, "pnlPct": -1 }
+    },
+    "accounts": { "acc000002": { "mfGain": 1000, "mfGainPct": 0.25 } },
+    "metals": { "met000001": { "rate": 9000, "estimatedValue": 85500, "gain": 25500 } },
+    "realEstate": { "rea000001": { "gain": 200000, "gainPct": 0.25 } },
+    "summary": {
+      "stocksCurrentValue": 1200,
+      "mfCurrentValue": 5000,
+      "cashReserved": 300,
+      "bankBalances": 700,
+      "metalsEstimatedValue": 85500,
+      "realEstateCurrentValue": 1000000,
+      "assetsHeldToday": 1092700,
+      "projections": 50000,
+      "assetsWithProjections": 1142700,
+      "bankLoans": 400000,
+      "personalBorrowing": 3000,
+      "liabilities": 403000,
+      "netWorthToday": 689700,
+      "netWorthWithProjections": 739700
+    },
+    "dataChecks": [ { "rule": "F8a", "tab": "Holdings", "id": "hol000002" } ]
+  }
+}
