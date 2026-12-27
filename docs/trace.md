@@ -6,10 +6,10 @@ Status is one of: pass, fail, not verified.
 | --- | --- | --- | --- |
 | S1 | P3 | API tests, 4 cases | not verified |
 | S2 | P1 | verify scan (`scripts/scan-secrets.mjs`, `tests/unit/scan.test.ts`) | pass |
-| S3, S4, S5, S6 | P2 | adapter and API tests | not verified |
+| S3, S4, S5, S6 | P2 | adapter and API tests (`tests/api/api.test.ts`, `tests/api/google.test.ts`) | pass on the fixture and on a fake Sheets API; not verified on the real Sheet |
 | R1 | P3 | browser test | not verified |
 | R2 | P4 | browser tests, 7 screens | not verified |
-| R3 | P2 | API test; D3 by owner | not verified |
+| R3 | P2 | API test; D3 by owner | API test: pass. D3: not verified (owner) |
 | R4, R5, R6 | P5 | browser and unit tests | not verified |
 | R7 | P3 | verify runs in demo mode | not verified |
 | F1 to F8 | P1 | answer key and boundary tests (`tests/unit`) | pass |
