@@ -5,16 +5,16 @@ Status is one of: pass, fail, not verified.
 | Requirement | Phase | Proof | Status |
 | --- | --- | --- | --- |
 | S1 | P3 | API tests, 4 cases | not verified |
-| S2 | P1 | verify scan | not verified |
+| S2 | P1 | verify scan (`scripts/scan-secrets.mjs`, `tests/unit/scan.test.ts`) | pass |
 | S3, S4, S5, S6 | P2 | adapter and API tests | not verified |
 | R1 | P3 | browser test | not verified |
 | R2 | P4 | browser tests, 7 screens | not verified |
 | R3 | P2 | API test; D3 by owner | not verified |
 | R4, R5, R6 | P5 | browser and unit tests | not verified |
 | R7 | P3 | verify runs in demo mode | not verified |
-| F1 to F8 | P1 | answer key and boundary tests | not verified |
+| F1 to F8 | P1 | answer key and boundary tests (`tests/unit`) | pass |
 | D1 | P7 | npm run verify passes | not verified |
-| D2 | P1 | fixture produces the answer key exactly | not verified |
+| D2 | P1 | fixture produces the answer key exactly (`tests/unit/answerKey.test.ts`) | pass |
 | D3 | P7 | owner's manual check on the deployed app | not verified |
 | D4 | P3 | every /api route returns 401 or 403 without a valid allowed login | not verified |
 | D5 | P6 | 360 px fixture screenshots in docs/screens | not verified |

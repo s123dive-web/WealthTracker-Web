@@ -1,0 +1,39 @@
+{
+  "name": "wealthtracker-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Private family wealth tracker on one Google Sheet. Sample data is made-up.",
+  "scripts": {
+    "dev": "vite",
+    "demo": "vite --mode demo",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test:unit": "vitest run tests/unit",
+    "test:api": "vitest run tests/api",
+    "test:browser": "playwright test",
+    "scan": "node scripts/scan-secrets.mjs",
+    "screenshots": "playwright test --config playwright.screens.config.ts",
+    "verify": "node scripts/verify.mjs",
+    "deploy": "npm run verify && vite build && wrangler deploy"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
