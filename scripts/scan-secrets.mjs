@@ -11,6 +11,8 @@ const patterns = [
   { name: "service-account key field", re: new RegExp(KEY_FIELD) },
   { name: "PEM key header", re: new RegExp(PEM_HEADER) },
   { name: "Google Sheet ID", re: /spreadsheets\/d\/[A-Za-z0-9_-]{20,}/ },
+  // The address of a deployed bridge script (apps-script/Code.gs) is as sensitive as a Sheet ID.
+  { name: "Apps Script deployment address", re: /macros\/s\/[A-Za-z0-9_-]{30,}/ },
 ];
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 

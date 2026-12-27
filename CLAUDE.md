@@ -35,6 +35,10 @@ Safety (S1 to S6, N2), then correctness (C6, N4, N5), then scope (N9), then poli
 - Delete removes the whole sheet row. Deleting an account that still has holdings is refused. Deleting a property also deletes its Property History rows after one confirmation.
 - On HTTP 429 or 5xx from Google: retry after 1 s, 2 s, 4 s, then fail with a clear message. Updates and deletes are safe to retry because of the re-read.
 
+## Owner's change of 27 Dec 2026: Sheet access without Google Cloud
+
+The owner chose to avoid the Google Cloud console. The Worker now reaches the Sheet through a bridge script inside the Sheet (`apps-script/Code.gs`). This adds two secrets to the N2 list: BRIDGE_URL and BRIDGE_SECRET. They follow the same rule: Cloudflare settings and .dev.vars only. The S2 scan also looks for a deployed Apps Script address. The service-account route still works. See `docs/decisions.md`.
+
 ## Working conventions
 
 - Modules import one way only: `src/money` <- `src/sheets` <- `src/api`. `src/ui` imports `money` and calls `/api`.

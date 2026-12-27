@@ -57,6 +57,10 @@ export interface Recorded {
   body?: { requests?: Record<string, Record<string, unknown>>[] };
 }
 
+/** A made-up bridge address and password, for tests only. */
+export const BRIDGE_URL = "https://script.google.com/macros/s/TESTDEPLOYMENTID/exec";
+export const BRIDGE_SECRET = "test-bridge-secret-0123456789abcdefghij";
+
 export class FakeGoogle {
   sheets: Sheet[];
   calls: Recorded[] = [];
@@ -120,6 +124,8 @@ export class FakeGoogle {
       return reply(200, { access_token: "test-token", expires_in: 3600 });
     }
 
+    if (url === BRIDGE_URL) return this.bridge(String(init?.body));
+
     const body = init?.body ? (JSON.parse(String(init.body)) as Recorded["body"]) : undefined;
     this.calls.push({ method, url, body });
     if ((init?.headers as Record<string, string>).Authorization !== "Bearer test-token") return reply(401, {});
@@ -151,6 +157,40 @@ export class FakeGoogle {
     }
     return reply(404, {});
   };
+
+  /**
+   * Stands in for apps-script/Code.gs: checks the password, allows three operations, and passes them to the same
+   * fake Sheets API. Like the real script it always answers HTTP 200 and puts the status in the body.
+   */
+  bridgeCalls = 0;
+  /** When set, the bridge address answers with a web page, as Google does for a wrong or closed deployment. */
+  bridgeBroken = false;
+  private async bridge(raw: string): Promise<Response> {
+    this.bridgeCalls++;
+    if (this.bridgeBroken) return new Response("<html>Sign in</html>", { status: 200, headers: { "Content-Type": "text/html" } });
+    const out = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+    const input = JSON.parse(raw) as { secret?: string; op?: string; ranges?: string[]; requests?: Record<string, unknown>[] };
+    if (input.secret !== BRIDGE_SECRET) return out({ ok: false, status: 401, message: "not allowed" });
+    const auth = { Authorization: "Bearer test-token" };
+    const base = "https://sheets.googleapis.com/v4/spreadsheets/bound-sheet";
+    let response: Response;
+    if (input.op === "read") {
+      const query = new URLSearchParams({ valueRenderOption: "UNFORMATTED_VALUE", dateTimeRenderOption: "SERIAL_NUMBER" });
+      for (const r of input.ranges ?? []) query.append("ranges", r);
+      response = await this.fetch(`${base}/values:batchGet?${query}`, { headers: auth });
+    } else if (input.op === "meta") {
+      response = await this.fetch(`${base}?fields=x`, { headers: auth });
+    } else if (input.op === "write") {
+      const allowed = ["updateCells", "deleteDimension", "appendDimension", "copyPaste"];
+      const ok = (input.requests ?? []).every((r) => Object.keys(r).length === 1 && allowed.includes(Object.keys(r)[0]!));
+      if (!ok || !input.requests?.length) return out({ ok: false, status: 400, message: "write not allowed" });
+      response = await this.fetch(`${base}:batchUpdate`, { method: "POST", headers: auth, body: JSON.stringify({ requests: input.requests }) });
+    } else {
+      return out({ ok: false, status: 400, message: "unknown op" });
+    }
+    if (response.status !== 200) return out({ ok: false, status: response.status, message: "sheets error" });
+    return out({ ok: true, status: 200, result: await response.json() });
+  }
 
   private apply(request: Record<string, Record<string, unknown>>): void {
     const byId = (id: unknown) => this.sheets.find((s) => s.sheetId === id)!;

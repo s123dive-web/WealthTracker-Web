@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { clearAccessKeyCache } from "../../src/api/access";
 import { createApp, resetDemo, type Env } from "../../src/api/app";
 import { clearTokenCache } from "../../src/sheets/googleAuth";
-import { FakeGoogle, SERVICE_ACCOUNT_JSON } from "./fakeGoogle";
+import { BRIDGE_SECRET, BRIDGE_URL, FakeGoogle, SERVICE_ACCOUNT_JSON } from "./fakeGoogle";
 
 // Addresses are assembled so the S2 scan finds no email in this file.
 const at = (name: string) => [name, "example.com"].join("@");
@@ -103,6 +103,35 @@ describe("S1: the four cases, for /api and for the app page", () => {
   it("accepts the team domain written with https://", async () => {
     const { call } = harness({ ACCESS_TEAM_DOMAIN: `https://${TEAM}/` });
     expect((await call("/api/data", token())).status).toBe(200);
+  });
+});
+
+describe("the bridge route behind the same login check", () => {
+  const bridgeEnv = { GOOGLE_SERVICE_ACCOUNT_JSON: undefined, SHEET_ID: undefined, BRIDGE_URL, BRIDGE_SECRET };
+  it("an allowed login reads the Sheet through the bridge script", async () => {
+    const { call, google } = harness(bridgeEnv);
+    const body = (await (await call("/api/data", token())).json()) as { data: { holdings: unknown[] } };
+    expect(body.data.holdings).toHaveLength(2);
+    expect(google.tokenCalls).toBe(0);
+  });
+  it("no login, a bad login or the wrong email never reaches the bridge", async () => {
+    const { call, google } = harness(bridgeEnv);
+    expect((await call("/api/data")).status).toBe(401);
+    expect((await call("/api/data", token({}, { key: other }))).status).toBe(401);
+    expect((await call("/api/data", token({ email: at("stranger") }))).status).toBe(403);
+    expect(google.bridgeCalls).toBe(0);
+  });
+  it("the password is never sent to the browser or the log", async () => {
+    const h = harness({ ...bridgeEnv, BRIDGE_SECRET: "x".repeat(40) }); // wrong password: the bridge refuses
+    const response = await h.call("/api/data", token());
+    expect(response.status).toBe(502);
+    const text = (await response.text()) + h.logs.join("");
+    expect(text).not.toContain("x".repeat(40));
+    expect(text).not.toContain("TESTDEPLOYMENTID");
+  });
+  it("demo mode refuses to run next to bridge settings", async () => {
+    const { call } = harness({ ...bridgeEnv, DEMO_MODE: "1" });
+    expect((await call("/api/data")).status).toBe(500);
   });
 });
 

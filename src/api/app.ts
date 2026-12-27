@@ -10,6 +10,10 @@ export interface Env {
   ASSETS?: { fetch(request: Request): Promise<Response> };
   /** "1" runs the whole app on made-up sample data with no login and no Google. */
   DEMO_MODE?: string;
+  /** Route B (default in docs/setup.md): the bridge script inside the Sheet. */
+  BRIDGE_URL?: string;
+  BRIDGE_SECRET?: string;
+  /** Route A: a Google Cloud service account. */
   GOOGLE_SERVICE_ACCOUNT_JSON?: string;
   SHEET_ID?: string;
   ALLOWED_EMAILS?: string;
@@ -62,7 +66,7 @@ export function createApp(deps: AppDeps = {}) {
     const isApi = url.pathname === "/api" || url.pathname.startsWith("/api/");
     const demo = env.DEMO_MODE === "1";
 
-    if (demo && (env.SHEET_ID || env.GOOGLE_SERVICE_ACCOUNT_JSON)) {
+    if (demo && (env.SHEET_ID || env.GOOGLE_SERVICE_ACCOUNT_JSON || env.BRIDGE_URL || env.BRIDGE_SECRET)) {
       // Demo mode has no login. It must never sit in front of real data.
       const route = isApi ? "api misconfigured" : "page misconfigured";
       return { route, response: isApi ? errorResponse(null) : signInErrorPage(500, "not_configured") };
@@ -89,7 +93,10 @@ export function createApp(deps: AppDeps = {}) {
         const adapter = demo
           ? getDemo().adapter
           : createAdapter(
-              createGoogleStore({ serviceAccountJson: env.GOOGLE_SERVICE_ACCOUNT_JSON ?? "", sheetId: env.SHEET_ID ?? "", fetch: deps.fetch }),
+              createGoogleStore({
+                bridge: env.BRIDGE_URL || env.BRIDGE_SECRET ? { url: (env.BRIDGE_URL ?? "").trim(), secret: (env.BRIDGE_SECRET ?? "").trim() } : undefined,
+                serviceAccountJson: env.GOOGLE_SERVICE_ACCOUNT_JSON, sheetId: env.SHEET_ID, fetch: deps.fetch,
+              }),
               { today: todayIST },
             );
         return handleApi(request, adapter, { demo });

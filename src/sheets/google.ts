@@ -12,11 +12,19 @@ import { getAccessToken } from "./googleAuth";
 import { AppError, RetryableError, type RowStore } from "./types";
 
 export interface GoogleConfig {
-  serviceAccountJson: string;
-  sheetId: string;
+  /** Route A: a Google Cloud service account that the Sheet is shared with. */
+  serviceAccountJson?: string;
+  sheetId?: string;
+  /**
+   * Route B: the bridge script inside the Sheet (apps-script/Code.gs). No Google Cloud account is needed.
+   * When both routes are configured, the bridge is used.
+   */
+  bridge?: { url: string; secret: string };
   /** Injected in tests. */
   fetch?: typeof fetch;
 }
+
+const BRIDGE_URL = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
 
 const API = "https://sheets.googleapis.com/v4/spreadsheets";
 const range = (sheet: string) => `'${sheet.replace(/'/g, "''")}'`;
@@ -29,16 +37,41 @@ type Request = Record<string, unknown>;
 
 export function createGoogleStore(config: GoogleConfig): RowStore {
   const fetchFn = config.fetch ?? fetch;
-  if (!config.sheetId) {
+  const bridge = config.bridge?.url || config.bridge?.secret ? config.bridge : undefined;
+  if (bridge) {
+    if (!BRIDGE_URL.test(bridge.url) || bridge.secret.length < 32) {
+      throw new AppError(500, "not_configured", "The app is not set up correctly. Ask the owner to check the BRIDGE_URL and BRIDGE_SECRET secrets.");
+    }
+  } else if (!config.sheetId) {
     throw new AppError(500, "not_configured", "The app is not set up correctly. Ask the owner to check the SHEET_ID secret.");
   }
-  const base = `${API}/${encodeURIComponent(config.sheetId)}`;
+  const base = `${API}/${encodeURIComponent(config.sheetId ?? "")}`;
   // Positions found by the latest readAll. Writes never trust anything older.
   let layouts: Partial<Record<TabKey, TabLayout>> = {};
   let ratesLayout: RatesLayout | undefined;
 
-  async function call(method: "GET" | "POST", url: string, body?: unknown): Promise<{ status: number; json: unknown }> {
-    const token = await getAccessToken(config.serviceAccountJson, fetchFn);
+  type Reply = { status: number; json: unknown };
+
+  /** Shared meaning of a status, whichever route answered. */
+  function checked(reply: Reply): Reply {
+    const { status } = reply;
+    if (status === 429 || status >= 500) throw new RetryableError(`google ${status}`);
+    if (status === 401 || status === 403) {
+      throw new AppError(
+        502, "sheet_forbidden",
+        bridge
+          ? "The Sheet's bridge script refused the app. Ask the owner to check that BRIDGE_SECRET is the same in Cloudflare and in the script."
+          : "The app is not allowed to open the Sheet. Ask the owner to share the Sheet with the service account as Editor.",
+      );
+    }
+    if (status === 404) {
+      throw new AppError(502, "sheet_not_found", "The Sheet was not found. Ask the owner to check the SHEET_ID secret.");
+    }
+    return reply;
+  }
+
+  async function restCall(method: "GET" | "POST", url: string, body?: unknown): Promise<Reply> {
+    const token = await getAccessToken(config.serviceAccountJson ?? "", fetchFn);
     let response: Response;
     try {
       response = await fetchFn(url, {
@@ -49,31 +82,64 @@ export function createGoogleStore(config: GoogleConfig): RowStore {
     } catch {
       throw new RetryableError("network error");
     }
-    if (response.status === 429 || response.status >= 500) throw new RetryableError(`google ${response.status}`);
-    if (response.status === 401 || response.status === 403) {
-      throw new AppError(502, "sheet_forbidden", "The app is not allowed to open the Sheet. Ask the owner to share the Sheet with the service account as Editor.");
-    }
-    if (response.status === 404) {
-      throw new AppError(502, "sheet_not_found", "The Sheet was not found. Ask the owner to check the SHEET_ID secret.");
-    }
-    return { status: response.status, json: await response.json().catch(() => null) };
+    return checked({ status: response.status, json: await response.json().catch(() => null) });
   }
 
+  /** One POST to the bridge script. The password travels in the body, never in the address. */
+  async function bridgeCall(op: "read" | "meta" | "write", extra: Record<string, unknown> = {}): Promise<Reply> {
+    let response: Response;
+    try {
+      response = await fetchFn(bridge!.url, {
+        method: "POST",
+        // text/plain keeps Apps Script from treating the body as a form.
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ secret: bridge!.secret, op, ...extra }),
+        redirect: "follow",
+      });
+    } catch {
+      throw new RetryableError("network error");
+    }
+    if (response.status === 429 || response.status >= 500) throw new RetryableError(`bridge ${response.status}`);
+    const body = (await response.json().catch(() => null)) as { ok?: boolean; status?: number; result?: unknown } | null;
+    if (response.status !== 200 || !body || typeof body.status !== "number") {
+      // Google answered with a page instead of the script's reply: wrong address, or the deployment is not open to "Anyone".
+      throw new AppError(
+        502, "bridge_unreachable",
+        "The Sheet's bridge script did not answer. Ask the owner to check BRIDGE_URL and that the script is deployed with access set to Anyone.",
+      );
+    }
+    return checked({ status: body.status, json: body.result ?? null });
+  }
+
+  const transport = bridge
+    ? {
+        read: (sheets: string[]) => bridgeCall("read", { ranges: sheets.map(range) }),
+        meta: () => bridgeCall("meta"),
+        write: (requests: Request[]) => bridgeCall("write", { requests }),
+      }
+    : {
+        read: (sheets: string[]) => {
+          const query = new URLSearchParams({ valueRenderOption: "UNFORMATTED_VALUE", dateTimeRenderOption: "SERIAL_NUMBER" });
+          for (const s of sheets) query.append("ranges", range(s));
+          return restCall("GET", `${base}/values:batchGet?${query}`);
+        },
+        meta: () => restCall("GET", `${base}?fields=${encodeURIComponent("sheets.properties(sheetId,title,gridProperties.rowCount)")}`),
+        write: (requests: Request[]) => restCall("POST", `${base}:batchUpdate`, { requests }),
+      };
+
   async function batchGet(sheets: string[]): Promise<Cell[][][] | null> {
-    const query = new URLSearchParams({ valueRenderOption: "UNFORMATTED_VALUE", dateTimeRenderOption: "SERIAL_NUMBER" });
-    for (const s of sheets) query.append("ranges", range(s));
-    const { status, json } = await call("GET", `${base}/values:batchGet?${query}`);
+    const { status, json } = await transport.read(sheets);
     if (status !== 200) return null;
-    const ranges = (json as { valueRanges?: { values?: Cell[][] }[] }).valueRanges ?? [];
+    const ranges = (json as { valueRanges?: { values?: Cell[][] }[] } | null)?.valueRanges ?? [];
     return sheets.map((_, i) => ranges[i]?.values ?? []);
   }
 
   async function sheetMeta(): Promise<Map<string, SheetMeta>> {
-    const { status, json } = await call("GET", `${base}?fields=${encodeURIComponent("sheets.properties(sheetId,title,gridProperties.rowCount)")}`);
+    const { status, json } = await transport.meta();
     if (status !== 200) throw new AppError(502, "sheet_unreadable", "The Sheet could not be read. Try again.");
     const meta = new Map<string, SheetMeta>();
     type Props = { properties?: { sheetId?: number; title?: string; gridProperties?: { rowCount?: number } } };
-    for (const s of (json as { sheets?: Props[] }).sheets ?? []) {
+    for (const s of (json as { sheets?: Props[] } | null)?.sheets ?? []) {
       const p = s.properties;
       if (p?.title !== undefined && p.sheetId !== undefined) {
         meta.set(p.title, { sheetId: p.sheetId, rowCount: p.gridProperties?.rowCount ?? 0 });
@@ -89,7 +155,7 @@ export function createGoogleStore(config: GoogleConfig): RowStore {
   }
 
   async function batchUpdate(requests: Request[]): Promise<void> {
-    const { status } = await call("POST", `${base}:batchUpdate`, { requests });
+    const { status } = await transport.write(requests);
     if (status !== 200) throw new AppError(502, "write_refused", "Google Sheets refused the change. Reload and try again.");
   }
 

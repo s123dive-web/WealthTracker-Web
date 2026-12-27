@@ -8,8 +8,8 @@ Status: see the table under "What is verified and what is not".
 
 - One Cloudflare Worker serves the built app and the `/api` routes.
 - React + Vite + TypeScript (strict).
-- The Worker talks to the Google Sheets API with a service account. The browser never talks to Google.
-- Cloudflare Access with Google sign-in sits in front of everything.
+- The Worker reaches the Sheet through a small bridge script inside the Sheet (`apps-script/Code.gs`), or through a Google Cloud service account. The browser never talks to Google.
+- Cloudflare Access sits in front of everything and lets in two email addresses only.
 
 | Folder | Holds | Phase |
 | --- | --- | --- |

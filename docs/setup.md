@@ -1,48 +1,70 @@
 # Setup steps for the owner
 
-These are the steps the engineer cannot do (N8). Do them in order. Allow about 45 minutes.
+These are the steps the engineer cannot do (N8). Do them in order. Allow about 40 minutes.
 
-**Honest note on accuracy.** The Cloudflare steps were written from the Cloudflare docs as read on 27 Dec 2026. The Google Cloud steps were written from memory of the console and were **not verified** against it on that date. Menu names move; if a name differs, look for the closest match and tell the engineer so this file can be corrected.
+**Honest note on accuracy.** The Cloudflare steps were written from the Cloudflare docs as read on 27 Dec 2026. The Apps Script steps were written from Google's docs and from memory. Neither set was verified by doing it. Menu names move; if a name differs, look for the closest match and tell the engineer so this file can be corrected.
 
 **Cost.** Every step below uses a free plan. If any screen asks for a card or a paid plan, stop and ask.
 
 **Never** paste a key, the Sheet ID or a real email address into the repo, an issue or a chat. They go only into Cloudflare's secret settings.
 
+**No Google Cloud console is needed.** The app reaches the Sheet through a small "bridge" script that lives inside the Sheet itself (`apps-script/Code.gs`). The older route through a Google Cloud service account still works and is described at the end of this file.
+
 You will collect five values. Keep them in a private note until step 4:
 
 | Name | What it is | You get it in |
 | --- | --- | --- |
-| `GOOGLE_SERVICE_ACCOUNT_JSON` | Contents of the key file | Step 1 |
-| `SHEET_ID` | The long token in the Sheet's address | Step 2 |
-| `ALLOWED_EMAILS` | The two Google addresses, comma separated | You know these |
+| `BRIDGE_SECRET` | A long random password you make yourself | Step 1 |
+| `BRIDGE_URL` | The address of the bridge script | Step 2 |
+| `ALLOWED_EMAILS` | The two email addresses, comma separated | You know these |
 | `ACCESS_TEAM_DOMAIN` | Like `yourteam.cloudflareaccess.com` | Step 5 |
 | `ACCESS_AUD` | The Access application's AUD tag | Step 5 |
 
+**What the bridge means for safety.** The bridge address can be reached by anyone on the internet who knows it. It answers only when the request carries `BRIDGE_SECRET`, which only the Cloudflare Worker holds. Treat both the address and the password as secrets. If either leaks, do "Changing the password" at the end of this file.
+
 ---
 
-## Step 1. Google Cloud: project, Sheets API, service account, key
+## Step 1. Make the password
 
-1. Open `https://console.cloud.google.com/` and sign in with the Google account that owns the Sheet.
-2. At the top, select the project picker, then **New project**. Name it `wealthtracker`. Select **Create**. Wait, then select the new project in the picker.
-3. Open the menu (three lines, top left) > **APIs & Services** > **Library**. Search for `Google Sheets API`. Open it. Select **Enable**.
-4. Open the menu > **IAM & Admin** > **Service accounts**. Select **Create service account**.
-   - Name: `wealthtracker`. Select **Create and continue**.
-   - Skip the two optional steps (no roles are needed). Select **Done**.
-5. In the list, note the service account's address. It looks like `wealthtracker@your-project-id.iam.gserviceaccount.com`. You need it in step 2.
-6. Select that service account > **Keys** tab > **Add key** > **Create new key** > **JSON** > **Create**. A `.json` file downloads.
-7. Open the file in a plain text editor. Its whole contents are the value of `GOOGLE_SERVICE_ACCOUNT_JSON`. Keep the file private. Delete it from Downloads after step 4.
+You need one long random password. Any of these works:
 
-## Step 2. Share the Sheet with the service account
+- On a computer with Node.js, run this in a terminal and copy the line it prints:
 
-1. Open the wealth Sheet in Google Sheets.
-2. Select **Share**. Paste the service account's address from step 1.5. Set the role to **Editor**. Untick "Notify people". Select **Share**.
-3. Look at the Sheet's address bar. It reads `https://docs.google.com/spreadsheets/d/` followed by a long token, then `/edit`. That long token is `SHEET_ID`.
-4. Check the tab names are exactly: `Summary`, `Accounts`, `Holdings`, `Bank Loans Projections`, `Personal Loans`, `Rates`, `Metals`, `Real Estate`, `Property History`.
-5. Check the Summary tab's labels in column A. The app looks for these 14 labels (capital letters, spaces and "(₹)" do not matter). A label it cannot find shows as a warning on the dashboard; nothing breaks.
+  ```
+  node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+  ```
+
+- Or use a password manager's generator: 40 or more letters and digits, no spaces.
+
+It must be at least 32 characters. Put it in your private note as `BRIDGE_SECRET`. You will paste it in two places: the script (step 2) and Cloudflare (step 4).
+
+## Step 2. Put the bridge script in the Sheet
+
+The Apps Script screens below were written from Google's documentation (read 27 Dec 2026) and from memory; they were **not verified** by doing them.
+
+1. Open the wealth Sheet in Google Sheets, signed in as its owner.
+2. Check the tab names are exactly: `Summary`, `Accounts`, `Holdings`, `Bank Loans Projections`, `Personal Loans`, `Rates`, `Metals`, `Real Estate`, `Property History`.
+3. Check the Summary tab's labels in column A. The app looks for these 14 labels (capital letters, spaces and "(₹)" do not matter). A label it cannot find shows as a warning on the dashboard; nothing breaks.
 
    Stocks current value, MF current value, Cash reserved, Bank balances, Metals estimated value, Real estate current value, Assets held today, Projections, Assets with projections, Bank loans, Personal borrowing, Liabilities, Net worth today, Net worth with projections.
 
    If your labels differ, either rename them in the Sheet or tell the engineer the exact labels.
+4. In the Sheet's menu select **Extensions** > **Apps Script**. A new browser tab opens with a file named `Code.gs`.
+5. Open `apps-script/Code.gs` in the GitHub repo, select **Raw**, and copy everything. In the Apps Script tab, delete what is in `Code.gs`, paste, and select the **Save** icon.
+6. On the left, next to **Services**, select **Add a service** (the + sign). Choose **Google Sheets API** and select **Add**.
+7. On the left, select **Project Settings** (the gear). Scroll to **Script properties** and select **Add script property**.
+   - Property: `BRIDGE_SECRET`
+   - Value: the password from step 1
+   - Select **Save script properties**.
+8. At the top right select **Deploy** > **New deployment**.
+   - Next to "Select type" select the gear, then **Web app**.
+   - Description: `WealthTracker bridge`
+   - Execute as: **Me**
+   - Who has access: **Anyone**
+   - Select **Deploy**.
+9. Google asks you to authorise the script. Select **Authorize access** and choose your account. If you see "Google hasn't verified this app", select **Advanced**, then **Go to (project name) (unsafe)**, then **Allow**. This is your own script asking to open your own Sheet.
+10. Copy the **Web app URL**. It starts with `https://script.google.com/macros/s/` and ends with `/exec`. Put it in your private note as `BRIDGE_URL`.
+11. Quick check: open that URL in a browser. You should see the words `WealthTracker bridge` and nothing else.
 
 ## Step 3. Cloudflare account and first deploy
 
@@ -74,17 +96,17 @@ You need a computer with Node.js 22 or newer and git.
 In the same terminal, run each line. Each asks you to paste the value; paste it and press Enter. Nothing is shown on screen or saved in the repo.
 
 ```
-npx wrangler secret put GOOGLE_SERVICE_ACCOUNT_JSON
-npx wrangler secret put SHEET_ID
+npx wrangler secret put BRIDGE_URL
+npx wrangler secret put BRIDGE_SECRET
 npx wrangler secret put ALLOWED_EMAILS
 ```
 
-- `GOOGLE_SERVICE_ACCOUNT_JSON`: paste the whole contents of the key file from step 1.7.
+- `BRIDGE_SECRET`: exactly the same password as in the script property of step 2.7.
 - `ALLOWED_EMAILS`: the two addresses with a comma between them, like `you@example.com, partner@example.com` (use the real ones).
 
-Do **not** set `DEMO_MODE` on the deployed app. Demo mode has no login. (If it is ever set together with `SHEET_ID`, the app refuses to run.)
+Do **not** set `DEMO_MODE` on the deployed app. Demo mode has no login. (If it is ever set together with the bridge settings, the app refuses to run.)
 
-## Step 5. Turn on Cloudflare Access with Google sign-in
+## Step 5. Turn on Cloudflare Access
 
 1. In the Cloudflare dashboard, go to **Workers & Pages**. Select the Worker `wealthtracker-web`.
 2. Go to **Settings** > **Domains & Routes**.
@@ -94,8 +116,7 @@ Do **not** set `DEMO_MODE` on the deployed app. Demo mode has no login. (If it i
    - the **team domain** (like `https://yourteam.cloudflareaccess.com`) is `ACCESS_TEAM_DOMAIN`
 5. Also turn Access on for **Preview URLs** in the same place, or turn Preview URLs off. Otherwise old versions of the app stay reachable at other addresses. (The app still checks the login itself, so they would show the sign-in error, not data.)
 6. Select **Manage Cloudflare Access**. In the policy, set the rule to **Emails** and enter exactly your two Google addresses. Remove any wider rule (such as "everyone" or a whole email domain). Save.
-7. Add Google as the sign-in method: go to **Zero Trust** > **Integrations** > **Identity providers** > **Add new identity provider** > **Google**. Follow the on-screen steps. They send you to Google Cloud to create an "OAuth client"; when asked for the "Authorized redirect URI" enter `https://yourteam.cloudflareaccess.com/cdn-cgi/access/callback` with your own team name. Paste the Client ID and Client secret back into Cloudflare and save.
-   - Without this step Access signs people in with a one-time code sent by email. That also works and is also limited to your two addresses.
+7. Sign-in method: leave it as Cloudflare sets it, which is a **one-time code sent by email**. Each of you types your email address, gets a code, and enters it. Only your two addresses are let in. (A "Sign in with Google" button is possible but needs a Google Cloud project; it is not needed.)
 8. Set the last two secrets in the terminal:
 
    ```
@@ -105,18 +126,19 @@ Do **not** set `DEMO_MODE` on the deployed app. Demo mode has no login. (If it i
 
 ## Step 6. First sign-in
 
-1. Open the app's address in a private browser window. Cloudflare asks you to sign in. Use one of the two allowed Google accounts.
+1. Open the app's address in a private browser window. Cloudflare asks for your email address and sends a code to it. Use one of the two allowed addresses.
 2. You should see the dashboard with your real net worth and **no** "Demo mode" banner.
-3. Sign-in check (D4). In a second private window, try a Google account that is **not** allowed. You must be refused by Cloudflare. Then open `https://<your app address>/api/data` in a window where you are not signed in at all: you must get a sign-in page or an error, never data.
+3. Sign-in check (D4). In a second private window, try an email address that is **not** allowed. No code may arrive, and you must not get in. Then open `https://<your app address>/api/data` in a window where you are not signed in at all: you must get a sign-in page or an error, never data.
 
 If the dashboard shows a message instead of numbers, it says what to do. The common ones:
 
 | Message | Fix |
 | --- | --- |
-| The app is not allowed to open the Sheet | Step 2.2: share the Sheet with the service account as Editor |
-| The Sheet was not found | `SHEET_ID` is wrong. Run `npx wrangler secret put SHEET_ID` again |
+| The Sheet's bridge script refused the app | `BRIDGE_SECRET` differs between Cloudflare (step 4) and the script property (step 2.7). Set both to the same value |
+| The Sheet's bridge script did not answer | `BRIDGE_URL` is wrong, or the deployment's access is not **Anyone** (step 2.8) |
+| The app is not set up correctly ... BRIDGE_URL and BRIDGE_SECRET | The address must end in `/exec`; the password must be 32 characters or more |
 | The Sheet tab "X" has no column "Y" | The header text in the Sheet differs from the specification. Fix the header or ask the engineer |
-| Google refused the app's sign-in | `GOOGLE_SERVICE_ACCOUNT_JSON` is incomplete. Paste the whole file again |
+| Google Sheets is not responding | Wait a minute and retry. If it never works, check step 2.6 (the Google Sheets API service was added) |
 | The app is not set up yet | A secret from step 4 or 5 is missing |
 
 ## Step 7. The D3 check (an edit goes both ways)
@@ -175,6 +197,23 @@ npx wrangler deploy
 ```
 
 Secrets stay as they are. Do not deploy if `npm run verify` fails.
+
+## Changing the bridge script later
+
+If `apps-script/Code.gs` changes in the repo: paste the new file into the Apps Script editor, save, then **Deploy** > **Manage deployments** > the pencil > Version: **New version** > **Deploy**. This keeps the same address. (Choosing "New deployment" instead makes a new address, which then has to be set as `BRIDGE_URL` again.)
+
+## Changing the password
+
+Do this if the password or the bridge address may have leaked.
+
+1. Make a new password (step 1).
+2. Apps Script > **Project Settings** > **Script properties**: replace the value of `BRIDGE_SECRET`. From this moment the old password no longer works.
+3. `npx wrangler secret put BRIDGE_SECRET` with the new value.
+4. To change the address as well: **Deploy** > **Manage deployments** > **Archive** the old one, make a new deployment (step 2.8), and set `BRIDGE_URL` again.
+
+## The other route: a Google Cloud service account
+
+The app also works without the bridge script, through a Google Cloud service account. It needs the Google Cloud console but has no public address at all. In short: create a project, enable the Google Sheets API, create a service account with a JSON key, share the Sheet with the service account's address (like `wealthtracker@your-project-id.iam.gserviceaccount.com`) as Editor, and set the secrets `GOOGLE_SERVICE_ACCOUNT_JSON` (the key file's contents) and `SHEET_ID` (the long token in the Sheet's address) instead of `BRIDGE_URL` and `BRIDGE_SECRET`. If both pairs are set, the bridge is used.
 
 ## Running the real Worker on your own computer (optional)
 

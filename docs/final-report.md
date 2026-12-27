@@ -4,6 +4,10 @@ Date: 27 Dec 2026. All fixture names and numbers are made-up (`docs/sample-data.
 
 **Read this first.** Everything marked "pass" was run on the build machine, against made-up data, test login keys and a stand-in for the Google Sheets API. Nothing has been run against the real Sheet, real Cloudflare Access or a real deploy: the engineer had no access to them. Those items are marked "not verified" and are the owner's steps 6 to 8 in `docs/setup.md`.
 
+## Change after this report was first written
+
+On 27 Dec 2026 the owner chose to avoid the Google Cloud console. Sheet access now goes through a bridge script inside the Sheet (`apps-script/Code.gs`); see `docs/setup.md` and `docs/decisions.md`. The Sheet-access tests run on both routes. The script itself runs only on Google's servers and is **not verified**: it has never been executed. Open item 3 below now applies to the Apps Script steps.
+
 ## Verify result (D1)
 
 `npm run verify`, last run 27 Dec 2026:
